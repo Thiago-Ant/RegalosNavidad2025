@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regalos Navideños Familia 🎁</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css"> 
+</head>
+<body>
+    <header>
+        <h1>🎄 Lista de Deseos Navideños 🎁</h1>
+    </header>
+    
+    <main>
+        <section id="selector-section">
+            <label for="member-select">Selecciona un Familiar:</label>
+            <select id="member-select">
+                <option value="" disabled selected>Cargando nombres...</option>
+            </select>
+        </section>
+
+        <section id="details-section">
+            <h2>Datos del Familiar Seleccionado</h2>
+            <div id="member-details" class="card">
+                <p>Selecciona un nombre arriba para ver sus preferencias de regalos y talles.</p>
+            </div>
+        </section>
+    </main>
+    
+    <footer>
+        <p>&copy; 2025 - Amigo Invisible Familiar</p>
+    </footer>
+
+    <script>
+        let familyData = [];
+        const memberSelect = document.getElementById('member-select');
+        const memberDetails = document.getElementById('member-details');
+
+        // ***************************************************************
+        // !!! ATENCIÓN: REEMPLAZA ESTA URL con la URL de tu App Script !!!
+        // ***************************************************************
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxs1A4FWrdNM4mgrHpheydMreX5r17ea3niHDEZz7rosVb1TqyJmrONymDpEwEa8nj9/exec'; 
+
+        /**
+         * Realiza la llamada al Apps Script para obtener los datos.
+         */
+        async function fetchData() {
+            try {
+                memberSelect.innerHTML = '<option value="" disabled selected>Cargando datos...</option>';
+                
+                const response = await fetch(APPS_SCRIPT_URL);
+                
+                if (!response.ok) {
+                    throw new Error(`Error HTTP: ${response.status}`);
+                }
+                
+                familyData = await response.json();
+                
+                if (familyData.error) {
+                    throw new Error(familyData.error);
+                }
+
+                populateDropdown(familyData);
+                
+            } catch (error) {
+                console.error('Error al obtener los datos:', error);
+                memberSelect.innerHTML = '<option value="" disabled selected>Error al cargar.</option>';
+                memberDetails.innerHTML = `<p class="error">❌ No se pudieron cargar los datos. Por favor, verifica el URL del App Script.</p>`;
+            }
+        }
+
+        /**
+         * Llena el combo box (select) con los nombres únicos de los familiares.
+         */
+        function populateDropdown(data) {
+            // Limpia el mensaje de carga
+            memberSelect.innerHTML = '<option value="" disabled selected>Selecciona a un familiar</option>'; 
+
+            // Obtiene nombres únicos, convierte a Array y los ordena alfabéticamente
+            const uniqueNames = [...new Set(data.map(member => member.nombre))].sort();
+            
+            uniqueNames.forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                memberSelect.appendChild(option);
+            });
+        }
+
+        /**
+         * Muestra los detalles del familiar seleccionado.
+         * @param {string} memberName - El nombre del familiar seleccionado.
+         */
+        function displayMemberDetails(memberName) {
+            // Encuentra el objeto del familiar
+            const member = familyData.find(m => m.nombre === memberName);
+
+            if (member) {
+                memberDetails.innerHTML = `
+                    <h3>${member.nombre}</h3>
+                    <div class="detail-item">
+                        <strong>🎁 Lista de Regalos Deseados:</strong>
+                        <p>${member.regalos}</p>
+                    </div>
+                    <div class="detail-item">
+                        <strong>👟 Talle de Calzado:</strong>
+                        <p>${member.calzado}</p>
+                    </div>
+                    <div class="detail-item">
+                        <strong>👕 Talle de Remera:</strong>
+                        <p>${member.remera}</p>
+                    </div>
+                    <div class="detail-item">
+                        <strong>👖 Talle de Pantalón:</strong>
+                        <p>${member.pantalon}</p>
+                    </div>
+                `;
+            } else {
+                memberDetails.innerHTML = `<p>No se encontraron detalles para ${memberName}.</p>`;
+            }
+        }
+
+        // --- Event Listeners y Inicialización ---
+
+        // Escucha el cambio en la selección
+        memberSelect.addEventListener('change', (event) => {
+            const selectedName = event.target.value;
+            displayMemberDetails(selectedName);
+        });
+
+        // Inicializa la carga de datos al cargar la página
+        document.addEventListener('DOMContentLoaded', fetchData);
+    </script>
+</body>
+</html>
